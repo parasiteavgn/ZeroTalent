@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZeroTalent UI preview</title>
+<link rel="stylesheet" href="zerotalent-extension/overlay.css">
+<style>
+
+    * { box-sizing: border-box; }
+    body {
+      width: 260px; margin: 0;
+      font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #171717; color: #e5e5e5;
+    }
+    .wrap { padding: 13px; }
+    h1 {
+      display: flex; align-items: center; gap: 7px;
+      margin: 0 0 12px; font-size: 13px; font-weight: 600;
+      letter-spacing: -.15px;
+    }
+    h1 > span:last-child { display: none; }
+    .ver { color: #777; font-size: 10px; font-weight: 400; }
+    .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #737373; }
+    .dot.on { background: #4ade80; box-shadow: none; }
+    .dot.warn { background: #fbbf24; box-shadow: none; }
+    .row { margin: 6px 0; color: #a3a3a3; font-size: 11px; }
+    #state { color: #e5e5e5; font-size: 12px; }
+    #auth-help { margin-top: 11px; }
+    input {
+      width: 100%; margin-top: 4px; padding: 8px 9px;
+      border: 1px solid #404040; border-radius: 5px;
+      outline: none; background: #202020; color: #f5f5f5;
+      font: inherit;
+    }
+    input:focus { border-color: #888; }
+    input::placeholder { color: #737373; }
+    button {
+      width: 100%; margin-top: 6px; padding: 7px 9px;
+      border: 1px solid #383838; border-radius: 5px;
+      background: transparent; color: #d4d4d4;
+      font: inherit; text-align: left; cursor: pointer;
+    }
+    button:hover { background: #262626; }
+    #save-token { background: #e5e5e5; color: #171717; border-color: #e5e5e5; font-weight: 600; text-align: center; }
+    #save-token:hover { background: #fff; }
+    #tools { margin-top: 9px; }
+    #servers { color: #8a8a8a; font-size: 10px; }
+    #kofi { margin-top: 8px; border: 0; color: #8a8a8a; padding-left: 0; }
+    #kofi:hover { color: #e5e5e5; background: transparent; }
+    .wrap > .row:last-child { margin-top: 10px; padding-top: 9px; border-top: 1px solid #303030; color: #737373; font-size: 10px; }
+    code { color: #c4c4c4; background: #262626; padding: 1px 4px; border-radius: 3px; }
+  
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{width:auto;min-height:100vh;margin:0;padding:34px 18px;background:#111;color:#e5e5e5;font:14px/1.5 system-ui,sans-serif}
+.page{max-width:900px;margin:auto}header{margin-bottom:24px}h2{font-size:20px;margin:0;font-weight:600}.sub,.note{color:#888;font-size:12px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid #303030;margin-bottom:20px}
+.tab{width:auto;margin:0;padding:9px 13px;border:0;border-bottom:2px solid transparent;border-radius:0;color:#999;text-align:center}
+.tab.active{color:#eee;border-bottom-color:#ddd}.panel{display:none}.panel.active{display:block}
+.stage{min-height:260px;padding:26px;border:1px solid #303030;border-radius:9px;background:#191919;display:flex;align-items:center;justify-content:center}
+.popup-frame{width:260px;max-width:100%;border:1px solid #383838;border-radius:6px;overflow:hidden;background:#171717}
+.popup-frame .wrap{padding:13px}.popup-frame h1>span:last-child{display:none}
+.toolbar-stage{width:100%;max-width:790px;padding:24px;border:1px solid #333;border-radius:8px;background:#202020}
+.toolbar-wrap{position:relative;width:100%}.toolbar-wrap #zt-bar{position:relative;inset:auto;transform:none;width:100%;max-width:100%}
+.toolbar-note{margin-top:14px;color:#888;font-size:12px}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.controls button{width:auto;margin:0;padding:6px 10px}.controls button.selected{border-color:#aaa;color:#eee}
+.foot{margin-top:20px;color:#777;font-size:12px}
+@media(max-width:600px){body{padding:20px 12px}.stage{padding:14px}.toolbar-stage{padding:14px}}
+</style></head><body><main class="page">
+<header><h2>ZeroTalent</h2><div class="sub">Live UI preview · minimal interface</div></header>
+<nav class="tabs"><button class="tab active" data-tab="popup">Extension popup</button><button class="tab" data-tab="toolbar">In-page toolbar</button></nav>
+<section class="panel active" id="popup"><div class="stage"><div class="popup-frame">
+  <div class="wrap">
+    <h1><span id="dot" class="dot"></span> ZeroTalent <span id="ver" class="ver"></span> <span style="font-size:9px;opacity:.6">DeepSeek</span></h1>
+    <div class="row" id="state">Bridge: …</div>
+    <div class="row" id="auth-help">Paste the pairing token printed by bridge.py:</div>
+    <input id="bridge-token" type="password" autocomplete="off" spellcheck="false" placeholder="Bridge pairing token" />
+    <button class="ghost" id="save-token">Save pairing token</button>
+    <div class="row" id="tools"></div>
+    <div class="row" id="servers" style="white-space:pre-line; font-family:ui-monospace,monospace; opacity:0.75"></div>
+    <button class="ghost" id="reconnect">↻ Reconnect bridge</button>
+    <button class="ghost" id="restart">⟳ Restart Roblox server</button>
+    <button class="ghost" id="settings">⚙ Settings</button>
+    <button class="kofi" id="kofi">♥ Tip the developer on Ko-fi</button>
+    <div class="row" style="margin-top:10px; opacity:0.6">
+      Run <code>start.bat</code> and open <b>Roblox Studio</b>, then go to a supported AI.
+    </div>
+  </div>
+  </div></div><p class="note">Actual popup markup and styles. Browser extension actions are simulated.</p></section>
+<section class="panel" id="toolbar"><div class="stage"><div class="toolbar-stage"><div class="toolbar-wrap">
+<div id="zt-root" class="zt-prov-deepseek"><div id="zt-bar" class="zt-bar-inline">
+<span id="zt-dot" class="off"></span><span id="zt-brand">ZeroTalent <span class="zt-free">v1.5.6</span></span>
+<span id="zt-state"><b>Bridge offline</b></span><button id="zt-action" data-kind="start">Start</button>
+<button id="zt-stop" hidden>■ Stop</button><a id="zt-discord" href="#" aria-label="Discord" title="Discord">D</a>
+<button id="zt-switch"><span id="zt-switch-name">DeepSeek</span>⌄</button><button id="zt-support" aria-label="Support">♥</button>
+</div><div id="zt-menu" hidden></div></div>
+<p class="toolbar-note">Toolbar structure from core/main.js, styled by the real overlay.css.</p>
+<div class="controls"><button class="selected" data-state="offline">Offline</button><button data-state="ready">Ready</button><button data-state="active">Agent active</button><button data-state="busy">Busy</button></div>
+</div></div></section>
+<p class="foot">Visual preview only. It does not connect to Chrome, AI providers, the local bridge or Roblox Studio.</p>
+</main><script>
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));}));
+document.querySelectorAll("[data-state]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-state]").forEach(x=>x.classList.toggle("selected",x===b));const s=b.dataset.state,d=document.querySelector("#zt-dot"),st=document.querySelector("#zt-state"),a=document.querySelector("#zt-action"),stop=document.querySelector("#zt-stop");d.className=s==="ready"||s==="active"?"on":s==="busy"?"warn":"off";st.innerHTML=s==="offline"?"<b>Bridge offline</b>":s==="ready"?"<b>Ready</b> · Roblox Studio connected":s==="active"?"<b>Agent active</b> · 12 tools":"<b>Agent working…</b> · execute_luau";a.hidden=s==="active"||s==="busy";stop.hidden=s!=="busy";}));
+document.querySelector("#save-token")?.addEventListener("click",()=>{document.querySelector("#auth-help").textContent="Preview only. Token saving requires the installed extension.";});
+document.querySelector("#reconnect")?.addEventListener("click",()=>{document.querySelector("#state").textContent="Preview only · bridge unavailable";});
+</script></body></html>
