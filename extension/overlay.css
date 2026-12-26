@@ -1103,3 +1103,10 @@ html.zt-light #zt-switch:hover {
   background: rgba(0,0,0,.05);
   color: #171717;
 }
+
+
+/* Agent controls live in the ZeroTalent browser-action popup, not in AI pages. */
+#zt-action,
+#zt-stop {
+  display: none !important;
+}

@@ -221,7 +221,37 @@ const ZTProvider = (() => {
   const assistantItems = () => allItems().filter(isAssistantItem);
   const assistantCount = () => assistantItems().length;
   const userCount = () => allItems().filter(isUserItem).length;
-  const getEditor = () => document.querySelector(S.editor);
+  // ChatGPT has moved the composer away from #prompt-textarea in newer
+  // app shells. Prefer explicit composer markers, then use a guarded generic
+  // contenteditable fallback. Keep the legacy selector for older layouts.
+  const EDITOR_SELECTORS = [
+    'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]',
+    'form[data-chatgpt-composer] [contenteditable="true"][role="textbox"]',
+    'form[data-type="unified-composer"] [contenteditable="true"]',
+    '[data-composer-markdown][contenteditable="true"]',
+    "#prompt-textarea",
+    '[data-testid="prompt-textarea"][contenteditable="true"]',
+    '[contenteditable="true"][role="textbox"]',
+    'form [contenteditable="true"]',
+  ];
+  function editorIsVisible(el) {
+    if (!el || !el.isConnected || typeof el.getBoundingClientRect !== "function") return false;
+    const rect = el.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+    const style = getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden" &&
+      !el.hasAttribute("disabled") && el.getAttribute("aria-disabled") !== "true";
+  }
+  function getEditor() {
+    for (const selector of EDITOR_SELECTORS) {
+      const candidates = [...document.querySelectorAll(selector)].filter(editorIsVisible);
+      if (candidates.length) {
+        candidates.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom);
+        return candidates[0];
+      }
+    }
+    return null;
+  }
   const editorText = () => {
     const e = getEditor();
     return e ? e.textContent || "" : "";
