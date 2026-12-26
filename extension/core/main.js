@@ -78,27 +78,9 @@
     }, EXPECT);
   }
 
-  // Ko-fi tip link.
-  const KOFI_URL = "https://ko-fi.com/sebattfg";
-  // GitHub releases page - where users download the Bridge + start.bat.
-  const GITHUB_URL = "https://github.com/sebattfg/ZeroTalent-Free";
-  // Shown in the panel instead of a static "Free" label, so a user's screenshot
-  // alone tells us which build they're on for debugging. Pulled from
-  // manifest.json (single source of truth) rather than duplicated here.
+  // Repository link used by the setup card.
+  const GITHUB_URL = "https://github.com/parasiteavgn/ZeroTalent";
   const EXT_VERSION = chrome.runtime.getManifest().version;
-  // YouTube tutorial - how to set up the Bridge.
-  const VIDEO_URL = "https://youtu.be/kPKiZLZ9_Ps";
-  // Work.ink locked link - free "watch an ad" support option. Set once the
-  // locker is created at https://work.ink; the button is hidden until then.
-  const WORKINK_URL = "https://work.ink/2JXi/zerotalent-free-roblox-ai-coding-tool";
-  // Roblox "tip" Game Passes - the native currency for the audience.
-  const ROBUX_PASSES = [
-    { robux: 30, id: 1865342947 },
-    { robux: 100, id: 1866782815 },
-    { robux: 300, id: 1869176990 },
-    { robux: 1000, id: 1865192973 },
-  ];
-  const passUrl = (id) => `https://www.roblox.com/game-pass/${id}`;
   // AI chat sites ZeroTalent works on. Keep in sync with manifest.json
   // content_scripts and background.js PROVIDER_URLS when adding a provider.
   const AI_SITES = [
@@ -2522,7 +2504,7 @@
   //  UI  (control panel, onboarding, stop button, banners, toast, input cover)
   // ════════════════════════════════════════════════════════════════════════
   const ui = (() => {
-    let root, bar, dot, brandEl, stateEl, actionBtn, stopBtn, switchBtn, supportBtn, discordEl, menuEl, unstableEl;
+    let root, bar, dot, brandEl, stateEl, actionBtn, stopBtn, switchBtn, discordEl, menuEl, unstableEl;
     let cover, coverRaf, barRaf;
     let openMenuFn = null; // set by build(); lets the popup force the panel open via runtime message
     let bridgeOk = false, studioDown = false, placeDown = false, appDown = false, addonOk = false, studioProcUp = false;
@@ -2533,8 +2515,7 @@
       root.id = "zt-root";
       // One consolidated status bar, anchored just above the site's composer
       // (positioned every frame by placeBar). It carries everything: live status,
-      // the primary action (Start / Stop) and a "more"
-      // menu (other AI sites, custom prompt, support, Discord). No floating panel,
+      // the primary action (Start / Stop), the AI switcher, and a help link. No floating panel,
       // no overlay on the input - the composer stays fully usable for plain chat.
       root.innerHTML = `
         <div id="zt-bar">
@@ -2545,7 +2526,6 @@
           <button id="zt-stop" hidden>■ Stop</button>
           <a id="zt-discord" href="https://discord.gg/D5G2HAzX8z" target="_blank" rel="noopener" title="Need help? Join our Discord"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg></a>
           <button id="zt-switch" aria-label="Switch AI and options" title="Switch AI, custom prompt, support"><span id="zt-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <button id="zt-support" aria-label="Support ZeroTalent" title="Support ZeroTalent"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
         </div>
         <div id="zt-menu" hidden></div>
         ${P.unstableWarning ? `<button id="zt-unstable" aria-label="Provider may be unstable" hidden>⚠ unstable</button>` : ""}
@@ -2558,7 +2538,6 @@
       actionBtn = root.querySelector("#zt-action");
       stopBtn = root.querySelector("#zt-stop");
       switchBtn = root.querySelector("#zt-switch");
-      supportBtn = root.querySelector("#zt-support");
       discordEl = root.querySelector("#zt-discord");
       const swName = root.querySelector("#zt-switch-name");
       if (swName) swName.textContent = P.displayName || P.id;
@@ -2580,36 +2559,19 @@
         unstableEl.addEventListener("click", (e) => { e.stopPropagation(); toast(P.unstableWarning); });
       }
       buildMenu();
-      // Both bar controls open the same panel; the heart lands on the Support
-      // section (last), the model button opens at the top with Switch AI.
-      const toggleMenu = (toSupport) => {
+      // The AI switcher opens the compact settings menu.
+      const toggleMenu = () => {
         menuEl.hidden = !menuEl.hidden;
         if (!menuEl.hidden) {
-          // Rebuild on every open, not just once at page load: the initial
-          // buildMenu() call runs before the bridge status (server list/health)
-          // has arrived, so the very first render always shows an empty/stale
-          // MCP servers section otherwise - nothing ever refreshed it after.
           buildMenu();
           syncMenuPrompt();
-          // On a FRESH open, menuEl has no max-height yet - that's only applied by
-          // placeBar()'s positioning pass, which runs on the next rAF tick (it's a
-          // separate loop, not synchronous with this click). Without it the panel
-          // has no overflow yet, so scrollHeight === clientHeight and setting
-          // scrollTop here is a no-op - the "jump to Support" silently failed on
-          // the very first open (reported live on Arena). Deferring one frame lets
-          // placeBar's already-queued tick clip the box first, so there's real
-          // scroll room by the time we set scrollTop.
-          requestAnimationFrame(() => {
-            if (!menuEl.hidden) menuEl.scrollTop = toSupport ? menuEl.scrollHeight : 0;
-          });
         }
       };
-      switchBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(false); });
-      supportBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(true); });
-      openMenuFn = (toSupport) => { if (menuEl.hidden) toggleMenu(toSupport); };
+      switchBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
+      openMenuFn = () => { if (menuEl.hidden) toggleMenu(); };
       document.addEventListener("click", (e) => {
         if (menuEl.hidden) return;
-        if (!menuEl.contains(e.target) && !switchBtn.contains(e.target) && !supportBtn.contains(e.target))
+        if (!menuEl.contains(e.target) && !switchBtn.contains(e.target))
           menuEl.hidden = true;
       }, true);
 
@@ -2729,8 +2691,7 @@
     }
 
     // ── The "more" menu (⋯) ─────────────────────────────────────────────────
-    // One popover holding every secondary control: other AI sites, the custom
-    // prompt, and support (Ko-fi + Robux). Opens above the bar.
+    // One compact popover holding the AI switcher, custom prompt, and MCP settings.
     function buildMenu() {
       const here = (P.displayName || "").toLowerCase();
       const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
@@ -2741,10 +2702,6 @@
         sites += current
           ? `<div class="zt-site-opt zt-site-here">${label}<span class="zt-site-badge">active</span></div>`
           : `<button class="zt-site-opt" data-u="${s.url}">${label}<span class="zt-site-go">&rarr;</span></button>`;
-      }
-      let passes = "";
-      for (const p of ROBUX_PASSES) {
-        passes += `<button class="zt-tip-opt zt-tip-rbx" data-u="${passUrl(p.id)}"><span class="zt-rbx-cur">R$</span>${p.robux}</button>`;
       }
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const mergedServers = mergedMcpServers();
@@ -2767,17 +2724,6 @@
            ${sites}
          </section>
          <section class="zt-menu-sec">
-           <div class="zt-sec-label"><span>Free Support</span></div>
-           <button class="zt-tip-opt zt-tip-star" data-u="${GITHUB_URL}"><span>Star on GitHub</span><span class="zt-tip-sub">free, helps a lot</span></button>
-           ${WORKINK_URL ? `<button class="zt-tip-opt zt-tip-ad" data-u="${WORKINK_URL}"><span>Watch an ad to support</span><span class="zt-tip-sub">free, takes a minute</span></button>` : ""}
-         </section>
-         <section class="zt-menu-sec">
-           <div class="zt-sec-label"><span>Support with Robux / Ko-fi</span></div>
-           <button class="zt-tip-opt zt-tip-kofi" data-u="${KOFI_URL}"><span>Tip on Ko-fi</span><span class="zt-tip-sub">any amount</span></button>
-           <div class="zt-tip-sep">or tip in Robux</div>
-           <div class="zt-rbx-grid">${passes}</div>
-         </section>
-         <section class="zt-menu-sec">
            <div class="zt-sec-label"><span>Custom prompt</span></div>
            <div class="zt-menu-note">Added below the system prompt on every new session. The built-in prompt can't be edited.</div>
            <textarea id="zt-set-text" rows="4" placeholder="e.g. Always comment your Luau code. Prefer small modular scripts."></textarea>
@@ -2793,7 +2739,7 @@
            <div class="zt-set-row"><button id="zt-mcp-add">Add server</button><span id="zt-mcp-status"></span></div>
          </section>`;
       const open = (url) => { try { window.open(url, "_blank", "noopener"); } catch {} menuEl.hidden = true; };
-      menuEl.querySelectorAll("button.zt-site-opt, .zt-tip-opt").forEach((b) =>
+      menuEl.querySelectorAll("button.zt-site-opt").forEach((b) =>
         b.addEventListener("click", () => open(b.dataset.u)));
       const ta = menuEl.querySelector("#zt-set-text");
       const saveBtn = menuEl.querySelector("#zt-set-save");
@@ -2879,9 +2825,6 @@
       setupCard = document.createElement("div");
       setupCard.id = "zt-setup";
       setupCard.hidden = true;
-      const videoBtn = VIDEO_URL
-        ? `<a id="zt-setup-video" href="${VIDEO_URL}" target="_blank" rel="noopener">▶︎ Watch tutorial</a>`
-        : "";
       setupCard.innerHTML =
         `<div id="zt-setup-head"><span id="zt-setup-logo">ZeroTalent</span><span id="zt-setup-tag">Setup</span></div>` +
         `<div id="zt-setup-sub">The <b>Bridge</b> is what connects this chat to Roblox Studio. Three steps and you're running.</div>` +
@@ -2894,7 +2837,6 @@
           `<input type="text" id="zt-setup-link" readonly value="${GITHUB_URL}">` +
           `<button id="zt-setup-copy">Copy</button>` +
         `</div>` +
-        videoBtn +
         `<button id="zt-setup-dismiss">Got it</button>`;
       document.documentElement.appendChild(setupCard);
 
@@ -3120,7 +3062,6 @@
       // AI selector + tips/support: only once a session is live. Discord stays
       // visible in every state (it's the help link).
       if (switchBtn) switchBtn.style.display = showExtras ? "" : "none";
-      if (supportBtn) supportBtn.style.display = showExtras ? "" : "none";
     }
     let lastBarSig = "";
 
@@ -3235,14 +3176,9 @@
       if (bridgeBannerEl) return; // already shown
       const b = document.createElement("div");
       b.className = "zt-banner limit";
-      // The setup tutorial lives INSIDE this banner (not as a separate card) so it
-      // can never overlap the alert - the previous standalone onboarding card did.
-      const videoLink = VIDEO_URL
-        ? `<a class="zt-banner-video" href="${VIDEO_URL}" target="_blank" rel="noopener">▶︎ Watch setup tutorial</a>`
-        : "";
       b.innerHTML = `<div class="zt-banner-t">⚠ Lost connection to ZeroTalent</div>
         <div class="zt-banner-m">The ZeroTalent bridge stopped on your PC. Restart it (run start.bat and keep Roblox Studio open): the agent will reconnect automatically as soon as it is detected again.</div>
-        <div class="zt-banner-acts">${videoLink}<button class="zt-banner-x">Close</button></div>`;
+        <div class="zt-banner-acts"><button class="zt-banner-x">Close</button></div>`;
       b.querySelector(".zt-banner-x").addEventListener("click", () => { b.remove(); if (bridgeBannerEl === b) bridgeBannerEl = null; });
       root.appendChild(b);
       bridgeBannerEl = b;
@@ -3768,7 +3704,7 @@
     }
 
     build();
-    return { setStatus, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, toast, banner, showImages, nudgeStart, updateStartGate, refreshSetup, getCustomPrompt, getCustomMcpServers, openMenu: (toSupport) => openMenuFn && openMenuFn(toSupport) };
+    return { setStatus, staleExtensionAlert, setStarted, setStarting, showStop, markStopping, inputCover, toast, banner, showImages, nudgeStart, updateStartGate, refreshSetup, getCustomPrompt, getCustomMcpServers, openMenu: () => openMenuFn && openMenuFn() };
   })();
 
   // ── Live token + timer, shown ONLY on a tool call's chip detail. The

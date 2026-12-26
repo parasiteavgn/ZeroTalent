@@ -33,19 +33,19 @@ jobs:
       - name: Validate JSON files
         run: |
           python -m json.tool config.json > /dev/null
-          python -m json.tool zerotalent-extension/manifest.json > /dev/null
+          python -m json.tool extension/manifest.json > /dev/null
 
       - name: Check JavaScript syntax
         run: |
-          find zerotalent-extension -name '*.js' -print0 | xargs -0 -n1 node --check
+          find extension -name '*.js' -print0 | xargs -0 -n1 node --check
 
       - name: Check macOS launcher syntax
         run: bash -n MacOS_Start.command
 
       - name: Run parser smoke tests
-        working-directory: zerotalent-extension
+        working-directory: extension
         run: node test-parser.js
 
       - name: Run ChatGPT provider smoke tests
-        working-directory: zerotalent-extension
+        working-directory: extension
         run: node test-chatgpt.js

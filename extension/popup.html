@@ -15,7 +15,6 @@
       margin: 0 0 12px; font-size: 13px; font-weight: 600;
       letter-spacing: -.15px;
     }
-    h1 > span:last-child { display: none; }
     .ver { color: #777; font-size: 10px; font-weight: 400; }
     .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #737373; }
     .dot.on { background: #4ade80; box-shadow: none; }
@@ -25,7 +24,7 @@
     #auth-help { margin-top: 11px; }
     input {
       width: 100%; margin-top: 4px; padding: 8px 9px;
-      border: 1px solid #404040; border-radius: 5px;
+      border: 1px solid #404040; border-radius: 0;
       outline: none; background: #202020; color: #f5f5f5;
       font: inherit;
     }
@@ -33,7 +32,7 @@
     input::placeholder { color: #737373; }
     button {
       width: 100%; margin-top: 6px; padding: 7px 9px;
-      border: 1px solid #383838; border-radius: 5px;
+      border: 1px solid #383838; border-radius: 0;
       background: transparent; color: #d4d4d4;
       font: inherit; text-align: left; cursor: pointer;
     }
@@ -42,15 +41,13 @@
     #save-token:hover { background: #fff; }
     #tools { margin-top: 9px; }
     #servers { color: #8a8a8a; font-size: 10px; }
-    #kofi { margin-top: 8px; border: 0; color: #8a8a8a; padding-left: 0; }
-    #kofi:hover { color: #e5e5e5; background: transparent; }
     .wrap > .row:last-child { margin-top: 10px; padding-top: 9px; border-top: 1px solid #303030; color: #737373; font-size: 10px; }
-    code { color: #c4c4c4; background: #262626; padding: 1px 4px; border-radius: 3px; }
+    code { color: #c4c4c4; background: transparent; padding: 0; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1><span id="dot" class="dot"></span> ZeroTalent <span id="ver" class="ver"></span> <span style="font-size:9px;opacity:.6">DeepSeek</span></h1>
+    <h1><span id="dot" class="dot"></span> ZeroTalent <span id="ver" class="ver"></span></h1>
     <div class="row" id="state">Bridge: …</div>
     <div class="row" id="auth-help">Paste the pairing token printed by bridge.py:</div>
     <input id="bridge-token" type="password" autocomplete="off" spellcheck="false" placeholder="Bridge pairing token" />
@@ -60,7 +57,6 @@
     <button class="ghost" id="reconnect">↻ Reconnect bridge</button>
     <button class="ghost" id="restart">⟳ Restart Roblox server</button>
     <button class="ghost" id="settings">⚙ Settings</button>
-    <button class="kofi" id="kofi">♥ Tip the developer on Ko-fi</button>
     <div class="row" style="margin-top:10px; opacity:0.6">
       Run <code>start.bat</code> and open <b>Roblox Studio</b>, then go to a supported AI.
     </div>
