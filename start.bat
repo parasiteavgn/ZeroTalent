@@ -75,7 +75,7 @@ REM "call" prefix: when %PY% is a quoted full path (the no-PATH scan case), a
 REM bare quoted command inside for /f trips cmd's leading-quote stripping rule;
 REM call re-parses the line and keeps the quotes intact.
 for /f "tokens=*" %%v in ('call %PY% --version 2^>^&1') do (
-    echo Python found: %PY% (%%v)
+    echo Python found: %PY% ^(%%v^)
     call :log "Python found: %PY% (%%v)"
 )
 goto :install_deps
@@ -174,7 +174,7 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr :17613 ^| findstr LISTENING 2
     set "OLDPID=%%a"
 )
 if defined OLDPID (
-    echo Previous bridge found (pid !OLDPID!). Restarting it...
+    echo Previous bridge found ^(pid !OLDPID!^). Restarting it...
     call :log "Killing previous bridge instance (pid !OLDPID!) on port 17613."
     taskkill /F /T /PID !OLDPID! >nul 2>nul
     REM Give Windows a moment to actually free the socket before we rebind it.
