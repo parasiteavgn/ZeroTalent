@@ -1825,8 +1825,9 @@
       const modeState = await P.ensureComposerReady("startup");
       if (!alive()) return;
       if (!modeState.ready) {
-        ui.banner("warn", `${P.displayName} mode not ready`,
-          `Could not switch ${P.displayName} to the required mode. Start a new chat or reload the page, then try again.`);
+        ui.banner("warn",
+          modeState.title || `${P.displayName} mode not ready`,
+          modeState.error || `Could not prepare ${P.displayName} for the agent. Start a new chat or reload the page, then try again.`);
         return;
       }
       const prompt = systemPrompt();

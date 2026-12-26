@@ -1110,3 +1110,10 @@ html.zt-light #zt-switch:hover {
 #zt-stop {
   display: none !important;
 }
+
+
+/* Keep the in-page status strip quiet; version and Discord belong nowhere here. */
+#zt-brand .zt-free,
+#zt-discord {
+  display: none !important;
+}
