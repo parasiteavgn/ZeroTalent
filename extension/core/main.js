@@ -3954,13 +3954,63 @@
   //  WIRING
   // ════════════════════════════════════════════════════════════════════════
 
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg && msg.type === "zt-status") {
+  function agentControlState() {
+    const editorAvailable = !!(P.getEditor && P.getEditor());
+    const chatEmpty = !!P.chatIsEmpty();
+    const bridgeConnected = !!(A.bridge && A.bridge.connected);
+    const hardGenerating = !!(A.started && P.isHardGenerating && P.isHardGenerating());
+    const canStop = !A.stopping && !!(A.starting || A.running || A.toolRunning || hardGenerating);
+    const canStart = !!(!A.staleExtension && !A.started && !A.starting && !A.running &&
+      chatEmpty && editorAvailable && bridgeConnected);
+    return {
+      ok: true, provider: P.displayName || P.id, providerId: P.id,
+      editorAvailable, chatEmpty, started: !!A.started, starting: !!A.starting,
+      running: !!(A.running || A.toolRunning), stopping: !!A.stopping,
+      bridgeConnected, canStart, canStop, staleExtension: !!A.staleExtension,
+    };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (!msg) return false;
+    if (msg.type === "zt-status") {
       ui.setStatus({ connected: msg.connected, mcpAlive: msg.mcpAlive, studio: msg.studio, studioApp: msg.studioApp, studioProc: msg.studioProc, tools: msg.tools, servers: msg.servers });
+      return false;
     }
-    if (msg && msg.type === "zt-open-menu") {
-      ui.openMenu(false); // from the popup's Settings button — opens at the top (Switch AI / custom prompt)
+    if (msg.type === "zt-open-menu") {
+      ui.openMenu(false); // from the popup's Settings button
+      return false;
     }
+    if (msg.type === "zt-agent-state") {
+      sendResponse(agentControlState());
+      return false;
+    }
+    if (msg.type === "zt-agent-command") {
+      const state = agentControlState();
+      if (msg.action === "start") {
+        if (!state.editorAvailable) {
+          sendResponse({ ok: false, error: "Chat composer not detected. Reload this AI tab after updating ZeroTalent." });
+        } else if (!state.chatEmpty && !state.started) {
+          sendResponse({ ok: false, error: "Open a new, empty chat before starting the agent." });
+        } else if (!state.bridgeConnected) {
+          sendResponse({ ok: false, error: "Bridge is offline. Run start.bat and reconnect." });
+        } else if (state.started || state.starting || state.running) {
+          sendResponse({ ok: true, state });
+        } else {
+          void startSession();
+          sendResponse({ ok: true, state: agentControlState() });
+        }
+      } else if (msg.action === "stop") {
+        if (!state.canStop) sendResponse({ ok: false, error: "The agent is not currently running." });
+        else {
+          stopLoop();
+          sendResponse({ ok: true, state: agentControlState() });
+        }
+      } else {
+        sendResponse({ ok: false, error: "Unknown agent action." });
+      }
+      return false;
+    }
+    return false;
   });
 
   // Status poll. An orphaned content script (see bg / isContextInvalidated) gets

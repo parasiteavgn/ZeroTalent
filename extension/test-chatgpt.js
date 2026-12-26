@@ -48,9 +48,10 @@ function el(tag, opts, children) {
 }
 
 // ── Load the provider against the stub globals ──────────────────────────────
+const queryResults = new Map();
 global.document = {
   querySelector: () => null,
-  querySelectorAll: () => [],
+  querySelectorAll: (selector) => queryResults.get(selector) || [],
   addEventListener: () => {},
   dispatchEvent: () => {},
   documentElement: { classList: { contains: () => false } },
@@ -123,3 +124,29 @@ const withChip = P.textWithout(
   ".zt-chip"
 );
 ok("excluded subtree is skipped", withChip.includes("real reply") && !withChip.includes("execute_luau"));
+
+// ── Composer selector compatibility ────────────────────────────────────────
+const modernSelector =
+  'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]';
+const genericSelector = 'form [contenteditable="true"]';
+const modernEditor = {
+  isConnected: true, hasAttribute: () => false, getAttribute: () => null,
+  getBoundingClientRect: () => ({ width: 520, height: 42, bottom: 900 }),
+};
+const genericEditor = {
+  isConnected: true, hasAttribute: () => false, getAttribute: () => null,
+  getBoundingClientRect: () => ({ width: 500, height: 40, bottom: 880 }),
+};
+const legacyEditor = {
+  isConnected: true, hasAttribute: () => false, getAttribute: () => null,
+  getBoundingClientRect: () => ({ width: 480, height: 38, bottom: 860 }),
+};
+queryResults.set(modernSelector, [modernEditor]);
+ok("modern ChatGPT composer selector is supported", P.getEditor() === modernEditor);
+queryResults.clear();
+queryResults.set(genericSelector, [genericEditor]);
+ok("generic contenteditable composer fallback is supported", P.getEditor() === genericEditor);
+queryResults.clear();
+queryResults.set("#prompt-textarea", [legacyEditor]);
+ok("legacy #prompt-textarea selector remains supported", P.getEditor() === legacyEditor);
+queryResults.clear();
