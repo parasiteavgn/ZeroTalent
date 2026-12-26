@@ -32,6 +32,7 @@ function el(tag, opts, children) {
     childNodes: (children || []).map((c) => (typeof c === "string" ? txt(c) : c)),
     classList: { contains: (c) => classes.includes(c) },
     getAttribute: (n) => (n in attrs ? attrs[n] : null),
+    closest: () => null,
     matches: (sel) => classes.some((c) => sel.split(",").map((s) => s.trim()).includes("." + c)),
   };
   node.querySelector = (sel) => {
@@ -129,24 +130,32 @@ ok("excluded subtree is skipped", withChip.includes("real reply") && !withChip.i
 const modernSelector =
   'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]';
 const genericSelector = 'form [contenteditable="true"]';
-const modernEditor = {
-  isConnected: true, hasAttribute: () => false, getAttribute: () => null,
-  getBoundingClientRect: () => ({ width: 520, height: 42, bottom: 900 }),
-};
-const genericEditor = {
-  isConnected: true, hasAttribute: () => false, getAttribute: () => null,
-  getBoundingClientRect: () => ({ width: 500, height: 40, bottom: 880 }),
-};
-const legacyEditor = {
-  isConnected: true, hasAttribute: () => false, getAttribute: () => null,
-  getBoundingClientRect: () => ({ width: 480, height: 38, bottom: 860 }),
-};
+const makeEditor = (bottom) => ({
+  tagName: "DIV", isContentEditable: true, isConnected: true, type: "text",
+  hasAttribute: () => false, getAttribute: (name) => name === "contenteditable" ? "true" : null,
+  closest: () => null,
+  getBoundingClientRect: () => ({ width: 520, height: 42, bottom }),
+});
+const modernEditor = makeEditor(900);
+const genericEditor = makeEditor(880);
+const legacyEditor = makeEditor(860);
 queryResults.set(modernSelector, [modernEditor]);
 ok("modern ChatGPT composer selector is supported", P.getEditor() === modernEditor);
 queryResults.clear();
 queryResults.set(genericSelector, [genericEditor]);
 ok("generic contenteditable composer fallback is supported", P.getEditor() === genericEditor);
 queryResults.clear();
-queryResults.set("#prompt-textarea", [legacyEditor]);
-ok("legacy #prompt-textarea selector remains supported", P.getEditor() === legacyEditor);
+queryResults.set('[contenteditable="true"][data-lexical-editor="true"]', [modernEditor]);
+ok("Lexical ChatGPT editor selector is supported", P.getEditor() === modernEditor);
+queryResults.clear();
+queryResults.set('[data-testid="prompt-textarea"]', [legacyEditor]);
+ok("prompt-textarea test ID is supported without an ID attribute", P.getEditor() === legacyEditor);
+queryResults.clear();
+const textareaEditor = {
+  tagName: "TEXTAREA", type: "textarea", value: "draft text", isConnected: true,
+  hasAttribute: () => false, getAttribute: () => null, closest: () => null,
+  getBoundingClientRect: () => ({ width: 480, height: 38, bottom: 860 }),
+};
+queryResults.set('[data-testid="prompt-textarea"]', [textareaEditor]);
+ok("textarea prompt editor is read through its value", P.editorText() === "draft text");
 queryResults.clear();

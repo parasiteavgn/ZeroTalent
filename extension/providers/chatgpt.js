@@ -221,40 +221,56 @@ const ZTProvider = (() => {
   const assistantItems = () => allItems().filter(isAssistantItem);
   const assistantCount = () => assistantItems().length;
   const userCount = () => allItems().filter(isUserItem).length;
-  // ChatGPT has moved the composer away from #prompt-textarea in newer
-  // app shells. Prefer explicit composer markers, then use a guarded generic
-  // contenteditable fallback. Keep the legacy selector for older layouts.
+  // ChatGPT currently has two composer families: a Lexical editor identified
+  // by prompt-textarea/data-lexical-editor, and a ProseMirror markdown editor
+  // inside form[data-chatgpt-composer]. Keep older IDs and a narrow generic
+  // fallback so a UI rollout does not strand the Start action.
   const EDITOR_SELECTORS = [
-    'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]',
-    'form[data-chatgpt-composer] [contenteditable="true"][role="textbox"]',
-    'form[data-type="unified-composer"] [contenteditable="true"]',
-    '[data-composer-markdown][contenteditable="true"]',
+    '[data-testid="prompt-textarea"]',
     "#prompt-textarea",
-    '[data-testid="prompt-textarea"][contenteditable="true"]',
+    '[contenteditable="true"][data-lexical-editor="true"]',
+    'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"][role="textbox"]',
+    'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]',
+    'form[data-chatgpt-composer] .ProseMirror[contenteditable="true"]',
+    'form[data-chatgpt-composer] [contenteditable="true"]',
+    'form .ProseMirror[contenteditable="true"]',
     '[contenteditable="true"][role="textbox"]',
     'form [contenteditable="true"]',
   ];
   function editorIsVisible(el) {
     if (!el || !el.isConnected || typeof el.getBoundingClientRect !== "function") return false;
+    const tag = String(el.tagName || "").toUpperCase();
+    const editable = el.isContentEditable ||
+      el.getAttribute("contenteditable") === "true" ||
+      tag === "TEXTAREA" ||
+      (tag === "INPUT" && (!el.type || el.type === "text"));
+    if (!editable) return false;
     const rect = el.getBoundingClientRect();
     if (!rect || rect.width <= 0 || rect.height <= 0) return false;
     const style = getComputedStyle(el);
     return style.display !== "none" && style.visibility !== "hidden" &&
-      !el.hasAttribute("disabled") && el.getAttribute("aria-disabled") !== "true";
+      !el.hasAttribute("disabled") && el.getAttribute("aria-disabled") !== "true" &&
+      !el.closest("[inert]");
   }
   function getEditor() {
     for (const selector of EDITOR_SELECTORS) {
       const candidates = [...document.querySelectorAll(selector)].filter(editorIsVisible);
       if (candidates.length) {
-        candidates.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom);
+        candidates.sort((a, b) => {
+          const af = a.closest("form[data-chatgpt-composer]") ? 1 : 0;
+          const bf = b.closest("form[data-chatgpt-composer]") ? 1 : 0;
+          if (af !== bf) return bf - af;
+          return b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom;
+        });
         return candidates[0];
       }
     }
     return null;
   }
+  const isTextControl = (el) => !!el && /^(TEXTAREA|INPUT)$/.test(String(el.tagName || "").toUpperCase());
   const editorText = () => {
     const e = getEditor();
-    return e ? e.textContent || "" : "";
+    return e ? (isTextControl(e) ? e.value || "" : e.textContent || "") : "";
   };
 
   const lastAssistant = () => {
@@ -359,7 +375,8 @@ const ZTProvider = (() => {
     _locked = on;
     const ed = getEditor();
     if (!ed) return;
-    ed.setAttribute("contenteditable", on ? "false" : "true");
+    if (isTextControl(ed)) ed.readOnly = !!on;
+    else ed.setAttribute("contenteditable", on ? "false" : "true");
     if (on) ed.setAttribute("data-zt-locked", "1");
     else ed.removeAttribute("data-zt-locked");
   }
@@ -568,6 +585,7 @@ const ZTProvider = (() => {
   // Select the whole composer, so whatever we insert REPLACES its contents.
   function selectAll(ed) {
     ed.focus();
+    if (isTextControl(ed)) { ed.select(); return; }
     const sel = window.getSelection();
     const range = document.createRange();
     range.selectNodeContents(ed);
@@ -605,6 +623,15 @@ const ZTProvider = (() => {
   // alive while it happens, so the user can still click (and Stop still works).
   async function typeEditorText(ed, text) {
     selectAll(ed);
+    if (isTextControl(ed)) {
+      const proto = Object.getPrototypeOf(ed);
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      if (setter) setter.call(ed, String(text));
+      else ed.value = String(text);
+      ed.dispatchEvent(new Event("input", { bubbles: true }));
+      ed.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
     const lines = String(text).split("\n");
     const t0 = Date.now();
     for (let i = 0; i < lines.length; i++) {
@@ -627,7 +654,7 @@ const ZTProvider = (() => {
     if (!ed) throw new Error("ChatGPT input box not found");
     text = truncateForSend(text);
     const relock = _locked;
-    if (relock) ed.setAttribute("contenteditable", "true"); // injection needs it editable
+    if (relock) { if (isTextControl(ed)) ed.readOnly = false; else ed.setAttribute("contenteditable", "true"); }
     try {
       await setEditorText(ed, text);
       // Attach images LAST, right before the send click - see gemini.js/deepseek.js
@@ -663,7 +690,7 @@ const ZTProvider = (() => {
       ed.dispatchEvent(new KeyboardEvent("keydown", o));
       ed.dispatchEvent(new KeyboardEvent("keyup", o));
     } finally {
-      if (relock) { const e2 = getEditor(); if (e2) e2.setAttribute("contenteditable", "false"); }
+      if (relock) { const e2 = getEditor(); if (e2) { if (isTextControl(e2)) e2.readOnly = true; else e2.setAttribute("contenteditable", "false"); } }
     }
   }
 
@@ -675,8 +702,21 @@ const ZTProvider = (() => {
   // No site modes to enforce on ChatGPT (model picker is left to the user).
   function enforceComposer() { return { ready: true }; }
   async function ensureComposerReady(reason) {
-    diag("mode_ready", { reason, provider: "chatgpt" });
-    return { ready: !!getEditor() };
+    const deadline = Date.now() + 8000;
+    while (Date.now() < deadline) {
+      const editor = getEditor();
+      if (editor) {
+        diag("composer.ready", { reason, tag: editor.tagName, id: editor.id || "" });
+        return { ready: true };
+      }
+      await sleep(150);
+    }
+    diag("composer.notFound", { reason, pathname: location.pathname });
+    return {
+      ready: false,
+      title: "ChatGPT input not detected",
+      error: "ZeroTalent could not locate the ChatGPT message editor. Reload this ChatGPT tab after updating the extension. If it still fails, send the editor diagnostic from the support chat.",
+    };
   }
 
   // ── Error / limit detection (site chrome only) ────────────────────────────
