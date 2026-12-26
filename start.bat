@@ -4,6 +4,10 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 title ZeroTalent Bridge
 
+REM Expand this path before parenthesized FOR blocks. The literal parentheses
+REM in %ProgramFiles(x86)% can confuse cmd.exe when expanded inside those blocks.
+set "PF86=%ProgramFiles(x86)%"
+
 if not exist "%~dp0logs" mkdir "%~dp0logs" >nul 2>nul
 set "LOGFILE=%~dp0logs\start.log"
 call :log "===== %DATE% %TIME%  start.bat launched ====="
@@ -47,7 +51,7 @@ REM launcher, so neither "py" nor "python" resolves. Newest version first.
 for %%R in (
     "%LOCALAPPDATA%\Programs\Python"
     "%ProgramFiles%"
-    "%ProgramFiles(x86)%"
+    "!PF86!"
 ) do (
     if exist "%%~R" (
         for /f "delims=" %%D in ('dir /b /ad /o-n "%%~R\Python3*" 2^>nul') do (
@@ -111,7 +115,7 @@ REM worked, so we do its equivalent for them.
 for %%R in (
     "%LOCALAPPDATA%\Programs\Python"
     "%ProgramFiles%"
-    "%ProgramFiles(x86)%"
+    "!PF86!"
 ) do (
     if exist "%%~R" (
         for /f "delims=" %%D in ('dir /b /ad /o-n "%%~R\Python3*" 2^>nul') do (
