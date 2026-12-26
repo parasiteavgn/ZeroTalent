@@ -3281,162 +3281,35 @@
       document.documentElement.classList.toggle("zt-light", light);
     }
 
-    // Where the bar lives INSIDE the site's composer. We insert it as a real,
-    // in-flow DOM node (between the model tabs and the input on DeepSeek), so it
-    // takes the full composer width and never overlaps the site's own controls.
-    // The mount point is derived from each provider's composerFrame()+getEditor(),
-    // or a provider can override it via barMount(). Returns {parent, before}.
-    // The provider decides the exact mount (it knows which element is the input
-    // box and where a child reflows cleanly). If a provider doesn't supply one,
-    // we fall back to the floating bar rather than risk overlapping its layout.
-    function computeBarMount() {
-      if (!P.barMount) return null;
-      const m = P.barMount();
-      return (m && m.parent && m.parent.isConnected) ? m : null;
-    }
-
-    // Floating fallback geometry (used only when no inline mount is available).
-    const BAR_MAX_W = 560, BAR_GAP = 8;
-
-    // Anchored mode bookkeeping: the composer element whose top padding we are
-    // borrowing to seat the bar (see the anchored branch below). Cleared when we
-    // leave anchored mode so the site's composer returns to its normal layout.
-    let anchorPadEl = null;
-    function clearAnchorPad() {
-      if (anchorPadEl) { try { anchorPadEl.style.paddingTop = ""; } catch {} anchorPadEl = null; }
-    }
-
-    // Position the floating "⚠ unstable" pill just above the bar's left edge.
-    function placeUnstable() {
-      const u = unstableEl;
-      if (!u) return;
-      if (!bar || bar.style.display === "none") { if (!u.hidden) u.hidden = true; return; }
-      const br = bar.getBoundingClientRect();
-      if (!br.width) { if (!u.hidden) u.hidden = true; return; }
-      if (u.hidden) u.hidden = false;
-      const uh = u.offsetHeight || 20;
-      u.style.left = Math.round(br.left) + "px";
-      u.style.top = Math.round(Math.max(4, br.top - uh - 5)) + "px";
-    }
-
+    // The browser-extension popup is the sole home for Start / Stop and status.
+    // Keep the shared root for menus, notices, screenshots, and tool-result chips,
+    // but never mount UI into (or reserve space in) the host AI composer.
     function placeBar() {
       barRaf = requestAnimationFrame(placeBar);
-      if (!bar) return;
 
-      // Self-heal: a SPA navigation or a full re-render on the host (seen on Arena
-      // when the message frame jumps/teleports to the bottom) can detach our whole
-      // #zt-root from <html>, taking the bar with it - and nothing re-adds it, so
-      // the panel just vanishes. Re-append it whenever it's been detached; this
-      // rAF loop is resilient (its next frame is scheduled before any body code),
-      // so the panel reappears on the very next frame.
+      // Some AI sites replace large parts of the document during navigation.
+      // Reattach the shared root without touching the host's composer layout.
       if (root && !root.isConnected) {
         try { document.documentElement.appendChild(root); } catch {}
       }
 
-      // The instability warning floats just ABOVE the bar (not inside it), so it
-      // never crowds the row on narrow composers like Gemini. Positioned from the
-      // bar's current rect every frame - works in all bar modes since it only
-      // reads where the bar ended up. One frame of lag is imperceptible.
-      placeUnstable();
-
-      // While a bot-check challenge OR a blocking modal (login / consent) is on
-      // screen, get fully out of the way: the (often transparent) anchored bar is
-      // a real full-width element over the composer's top edge and would silently
-      // intercept clicks on the challenge's / modal's buttons (e.g. "Continue with
-      // Google" at sign-in). Hide the bar and drop the reserved padding strip; it
-      // reappears on the next frame once the overlay clears.
-      if (
-        (P.captchaPresent && P.captchaPresent()) ||
-        (P.overlayBlocking && P.overlayBlocking())
-      ) {
+      if (bar) {
         bar.style.display = "none";
-        clearAnchorPad();
-        if (menuEl) menuEl.hidden = true;
-        return;
+        bar.setAttribute("aria-hidden", "true");
       }
+      if (unstableEl) unstableEl.hidden = true;
 
-      // Preferred: in-flow mount inside the composer (no overlap, full width).
-      const mount = computeBarMount();
-      if (mount) {
-        clearAnchorPad();
-        if (bar.parentElement !== mount.parent || bar.nextElementSibling !== mount.before) {
-          try { mount.parent.insertBefore(bar, mount.before || null); } catch {}
-        }
-        if (!bar.classList.contains("zt-bar-inline")) {
-          bar.classList.add("zt-bar-inline");
-          bar.style.cssText = ""; // drop any leftover float positioning
-        }
-        // Transparent (blends in) when mounted INSIDE the input box; surface card
-        // when mounted ABOVE it. The provider's barMount() signals which via .inside.
-        bar.classList.toggle("zt-bar-inside", !!mount.inside);
-        bar.style.display = "flex";
-        if (menuEl && !menuEl.hidden) {
-          const br = bar.getBoundingClientRect();
-          menuEl.style.right = Math.round(window.innerWidth - br.right) + "px";
-          menuEl.style.bottom = Math.round(window.innerHeight - br.top + 6) + "px";
-          menuEl.style.maxHeight = Math.max(140, Math.round(br.top - 16)) + "px";
-        }
-        return;
-      }
-
-      // Anchored mode: the provider wants the integrated, in-composer LOOK but
-      // its composer is a framework-reconciled subtree we must NOT insert our
-      // node into (e.g. Kimi's Vue tree - inserting #zt-bar there makes Vue's
-      // next diff reuse the bar node as a host and nest the editor inside it).
-      // So we keep the bar in our own #zt-root, position it (position:fixed) to
-      // hug the composer's top edge at full width, and RESERVE that strip with
-      // padding-top on the composer so it reads as in-flow without ever becoming
-      // a child of the framework's DOM. barAnchor() returns the element to hug.
-      const anchorEl = (P.barAnchor && P.barAnchor()) || null;
-      if (anchorEl && anchorEl.isConnected) {
-        bar.classList.remove("zt-bar-inline", "zt-bar-inside");
-        bar.classList.add("zt-bar-anchored");
-        if (root && bar.parentElement !== root) root.appendChild(bar);
-        const r = anchorEl.getBoundingClientRect();
-        if (!r.width) { bar.style.display = "none"; clearAnchorPad(); if (menuEl) menuEl.hidden = true; return; }
-        bar.style.display = "flex";
-        const bh = bar.offsetHeight || 34;
-        if (anchorPadEl && anchorPadEl !== anchorEl) clearAnchorPad();
-        anchorPadEl = anchorEl;
-        anchorEl.style.paddingTop = (bh + 6) + "px"; // reserve the strip the bar sits in (+gap)
-        bar.style.left = Math.round(r.left) + "px";
-        bar.style.top = Math.round(r.top) + "px";
-        bar.style.width = Math.round(r.width) + "px";
-        if (menuEl && !menuEl.hidden) {
-          bar.classList.remove("zt-bar-inline"); // ensure fixed geometry for menu math
-          menuEl.style.right = Math.round(window.innerWidth - (r.left + r.width)) + "px";
-          menuEl.style.bottom = Math.round(window.innerHeight - r.top + 6) + "px";
-          menuEl.style.maxHeight = Math.max(140, Math.round(r.top - 16)) + "px";
-        }
-        return;
-      }
-      bar.classList.remove("zt-bar-anchored");
-      clearAnchorPad();
-
-      // Fallback: float just above the editor (fixed positioning), for sites
-      // where no clean inline mount could be resolved.
-      if (bar.classList.contains("zt-bar-inline")) {
-        bar.classList.remove("zt-bar-inline");
-        if (root && bar.parentElement !== root) root.appendChild(bar);
-      }
-      const f = (P.getEditor && P.getEditor()) || (P.composerFrame && P.composerFrame());
-      if (!f) { bar.style.display = "none"; if (menuEl) menuEl.hidden = true; return; }
-      bar.style.display = "flex";
-      const r = f.getBoundingClientRect();
-      if (!r.width) { bar.style.display = "none"; return; }
-      const w = Math.min(r.width, BAR_MAX_W);
-      const left = Math.round(r.left + (r.width - w) / 2);
-      const bh = bar.offsetHeight || 40;
-      const top = Math.max(4, Math.round(r.top - bh - BAR_GAP));
-      bar.style.width = w + "px";
-      bar.style.left = left + "px";
-      bar.style.top = top + "px";
-      // Keep the open "more" menu anchored to the bar, opening upward.
+      // The Settings button in the extension popup still opens the in-page
+      // options panel. With the status strip gone, present it as a standalone
+      // fixed popover at the lower-right of the page instead of anchoring it
+      // to the removed bar.
       if (menuEl && !menuEl.hidden) {
-        const br = bar.getBoundingClientRect();
-        menuEl.style.right = Math.round(window.innerWidth - br.right) + "px";
-        menuEl.style.bottom = Math.round(window.innerHeight - br.top + 6) + "px";
-        menuEl.style.maxHeight = Math.max(140, Math.round(br.top - 16)) + "px";
+        menuEl.style.position = "fixed";
+        menuEl.style.left = "auto";
+        menuEl.style.top = "auto";
+        menuEl.style.right = "16px";
+        menuEl.style.bottom = "16px";
+        menuEl.style.maxHeight = Math.max(140, window.innerHeight - 32) + "px";
       }
     }
 

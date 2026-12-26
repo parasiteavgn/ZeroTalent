@@ -231,6 +231,7 @@ const ZTProvider = (() => {
     '[contenteditable="true"][data-lexical-editor="true"]',
     'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"][role="textbox"]',
     'form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]',
+    'form[data-chatgpt-composer] [data-composer-markdown][data-zt-locked="1"]',
     'form[data-chatgpt-composer] .ProseMirror[contenteditable="true"]',
     'form[data-chatgpt-composer] [contenteditable="true"]',
     'form .ProseMirror[contenteditable="true"]',
@@ -240,8 +241,13 @@ const ZTProvider = (() => {
   function editorIsVisible(el) {
     if (!el || !el.isConnected || typeof el.getBoundingClientRect !== "function") return false;
     const tag = String(el.tagName || "").toUpperCase();
+    // During startup ZeroTalent deliberately sets contenteditable=false to
+    // block manual input. The data marker distinguishes that locked composer
+    // from a genuinely non-editable element; it must still be discoverable by
+    // ensureComposerReady(), barMount(), and the input adapter.
     const editable = el.isContentEditable ||
       el.getAttribute("contenteditable") === "true" ||
+      el.getAttribute("data-zt-locked") === "1" ||
       tag === "TEXTAREA" ||
       (tag === "INPUT" && (!el.type || el.type === "text"));
     if (!editable) return false;

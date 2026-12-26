@@ -159,3 +159,25 @@ const textareaEditor = {
 queryResults.set('[data-testid="prompt-textarea"]', [textareaEditor]);
 ok("textarea prompt editor is read through its value", P.editorText() === "draft text");
 queryResults.clear();
+const lockedMarkdownSelector = 'form[data-chatgpt-composer] [data-composer-markdown][data-zt-locked="1"]';
+const lockedEditor = {
+  tagName: "DIV", isContentEditable: false, isConnected: true, type: "text",
+  hasAttribute: (name) => name === "data-zt-locked",
+  getAttribute: (name) => ({
+    "contenteditable": "false",
+    "data-zt-locked": "1",
+  })[name] ?? null,
+  closest: () => null,
+  getBoundingClientRect: () => ({ width: 482, height: 26, bottom: 900 }),
+};
+queryResults.set(lockedMarkdownSelector, [lockedEditor]);
+ok("ZeroTalent-locked ChatGPT markdown editor remains discoverable", P.getEditor() === lockedEditor);
+queryResults.clear();
+const externallyDisabledEditor = {
+  ...lockedEditor,
+  hasAttribute: () => false,
+  getAttribute: (name) => name === "contenteditable" ? "false" : null,
+};
+queryResults.set(lockedMarkdownSelector, [externallyDisabledEditor]);
+ok("an externally non-editable markdown node is rejected", P.getEditor() === null);
+queryResults.clear();

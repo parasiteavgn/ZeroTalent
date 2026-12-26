@@ -1117,3 +1117,12 @@ html.zt-light #zt-switch:hover {
 #zt-discord {
   display: none !important;
 }
+
+
+/* Agent controls and connection status live in the ZeroTalent extension popup.
+   Keep the shared overlay root for notices, screenshots, menus, and tool chips,
+   but do not render a status strip or instability pill on AI pages. */
+#zt-bar,
+#zt-unstable {
+  display: none !important;
+}
